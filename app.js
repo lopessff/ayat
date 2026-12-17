@@ -95,6 +95,7 @@ const lab={su:{x:0,y:0,s:1},qa:{x:0,y:0,s:1}},box={};
 try{const l=JSON.parse(localStorage.getItem('montage-names')||'{}');for(const k of['su','qa'])if(l[k])Object.assign(lab[k],{x:+l[k].x||0,y:+l[k].y||0,s:+l[k].s||1});for(const k of['lsu','lqa'])if(k in l)$(k).checked=!!l[k]}catch{}
 const keepNames=()=>{try{localStorage.setItem('montage-names',JSON.stringify({...lab,lsu:$('lsu').checked,lqa:$('lqa').checked}))}catch{}};
 const readerName=()=>{const q=$('qari').value.trim();return!q?'':/^(القارئ|الشيخ)\s/.test(q)?q:'القارئ '+q};
+const readerTag=()=>tagOf($('qari').value.trim().replace(/^(القارئ|الشيخ)\s+/,''));
 let tall={};
 function halfText(W,H){if(mode()==='key')return ov?(ov.ext||.08)*place({w:vov.videoWidth||9,h:vov.videoHeight||16},W,H).h/H:.08;
   const f=$('font').value,key=[W,H,f,num('size'),segs.map(s=>s.k+s.a+'-'+s.b).join()].join('|');if(tall.key!==key){const x=document.createElement('canvas').getContext('2d'),base=Math.min(W,Math.sqrt(W*H)*.75);let m=0;
@@ -443,18 +444,18 @@ $('hs').onchange=()=>{if($('hs').value!=='')meta(num('hs'),1,Math.min(7,Q[num('h
 $('hf').onchange=$('ht').onchange=()=>{if(M)meta(M.s,num('hf'),num('ht'))};
 function suggest(){const v=' '+plain(Q[M.s][1].slice(M.f-1,M.t).join(' ')),o=['سورة_'+tagOf(Q[M.s][0])],has=(s,a)=>M.s===s-1&&M.f<=a&&M.t>=a;
   if(has(2,255))o.push('آية_الكرسي');if(M.s===1&&M.f>=285)o.push('خواتيم_البقرة');if([112,113].includes(M.s))o.push('المعوذتين');
-  const q=tagOf($('qari').value);if(q)o.push(q);
+  const q=readerTag();if(q)o.push(q);
   for(const[t,r]of THEMES)if(r.test(v))o.push(t);const own=o.length;
   o.push('قرآن_كريم','تلاوة_خاشعة','راحة_نفسية','القرآن_الكريم','quran');const u=[...new Set([...o,...extra])];
   return{all:u.slice(0,16).concat(extra.filter(e=>u.indexOf(e)>=16)),def:[...new Set([...o.slice(0,Math.min(own,4)),'قرآن_كريم',...o])].slice(0,5)}}
-function caption(){const r=M.f===M.t?`الآية ${M.f}`:`الآيات ${M.f}-${M.t}`,q=$('qari').value.trim();$('cap').value=`سورة ${sname()}، ${r}\n${q?'بصوت القارئ '+q+'\n':''}\n${picked.map(t=>'#'+t).join(' ')}`}
+function caption(){const r=M.f===M.t?`الآية ${M.f}`:`الآيات ${M.f}-${M.t}`,q=readerName();$('cap').value=`سورة ${sname()}، ${r}\n${q?'بصوت '+q+'\n':''}\n${picked.map(t=>'#'+t).join(' ')}`}
 function publish(){const on=!!(M&&Q);$('copy').disabled=!on;$('csave').disabled=!on;$('tags').textContent='';
   if(!on){$('hn').textContent='اختر السورة والآيات فوق، وتظهر الهاشتاغات هنا.';$('cap').value='';return paint()}
   const s=suggest();picked??=s.def;$('hn').textContent=`تيك توك يقبل 5 هاشتاغات في المنشور. اخترت ${picked.length} من 5.`;
   for(const t of new Set([...s.all,...picked])){const b=document.createElement('button');b.textContent='#'+t;b.setAttribute('aria-pressed',picked.includes(t));b.onclick=()=>{if(picked.includes(t))picked=picked.filter(x=>x!==t);else if(picked.length<5)picked=[...picked,t];else{$('hn').textContent='بلغت الحد، وهو 5. أزل واحداً قبل إضافة آخر.';return}publish()};$('tags').append(b)}
   caption();paint()}
-let lastQ=tagOf($('qari').value);
-$('qari').oninput=()=>{keep();redraw();const n=tagOf($('qari').value);if(picked&&M){const i=picked.indexOf(lastQ);if(i>=0&&lastQ){if(n)picked[i]=n;else picked.splice(i,1)}else if(n&&!picked.includes(n)){if(picked.length<5)picked.splice(1,0,n);else picked[picked.length-1]=n}}lastQ=n;publish()};
+let lastQ=readerTag();
+$('qari').oninput=()=>{keep();redraw();const n=readerTag();if(picked&&M){const i=picked.indexOf(lastQ);if(i>=0&&lastQ){if(n)picked[i]=n;else picked.splice(i,1)}else if(n&&!picked.includes(n)){if(picked.length<5)picked.splice(1,0,n);else picked[picked.length-1]=n}}lastQ=n;publish()};
 $('addt').onclick=()=>{const t=tagOf($('own').value);if(!t)return;if(!extra.includes(t))extra.push(t);if(picked&&!picked.includes(t)&&picked.length<5)picked=[...picked,t];$('own').value='';publish()};
 $('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText($('cap').value);b.textContent='تم النسخ'}catch{$('cap').focus();$('cap').select();b.textContent='النص محدد، انسخه بإصبعك'}setTimeout(()=>b.textContent='انسخ الوصف والهاشتاغات',2500)};
 
@@ -480,7 +481,7 @@ function paint(){const c=$('cover'),x=c.getContext('2d'),W=1080,H=1920,col=$('tc
   x.fillRect(W/2-250,y+28,200,4);x.fillRect(W/2+50,y+28,200,4);star(x,W/2,y+30,24);y+=90;
   x.font=`${b.fs}px Hafs`;b.lines.forEach((l,i)=>{x.fillText(l,W/2,y+(i+.5)*b.fs*1.85);wide=Math.max(wide,x.measureText(l).width)});y+=bh+(bh?50:10);
   if(!n)line(M.f===M.t?`الآية ${AD(M.f)}`:`الآيات ${AD(M.f)} - ${AD(M.t)}`,y-10,72),y+=90;
-  if(q)line('القارئ '+q.replace(/^القارئ\s+/,''),y+40,78);x.restore();cv.w=wide/W}
+  if(q)line(readerName(),y+40,78);x.restore();cv.w=wide/W}
 $('csave').onclick=async()=>{paint();const b=await new Promise(r=>$('cover').toBlob(r,'image/jpeg',.93)),n=fileName('غلاف_','jpg');
   if(!saver){if(!self.claude)give(b,n,$('cst'));else $('cst').textContent='التحميل غير متاح في هذا العرض. افتح الصفحة في المتصفح.';return}
   try{await saver.save({filename:n,data:b});$('cst').textContent='تم حفظ الغلاف. اختره من صورك عند النشر في تيك توك.'}catch(e){$('cst').textContent=e.code==='declined'?'لم يُحفظ الغلاف. اضغط مرة أخرى للحفظ.':'لم ينجح الحفظ. افتح الصفحة في المتصفح وحاول من جديد.'}};
