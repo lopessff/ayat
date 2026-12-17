@@ -1,0 +1,116 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مونتاج آيات</title>
+<meta name="claude:search" content="أداة مونتاج لمقاطع القرآن. تأخذ مشهداً (صورة أو فيديو) ومقطع تلاوة بشاشة سوداء، فتزيل السواد أو تعيد كتابة الآيات بخط المصحف فوق المشهد، ثم تحرّك الكتابة بإصبعك وتصدّر فيديو MP4 بنفس أبعاد المشهد، مع وصف وهاشتاغات وغلاف لتيك توك. Quran video editor, black screen overlay remover.">
+<meta name="theme-color" content="#0b4a50"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071f22);--ink:light-dark(#08282b,#e9f6f5);--tile:#0b4a50;--soft:light-dark(#e3f1f0,#0e3338);--line:light-dark(#a9cbca,#2a5a5f);--hot:light-dark(#c4203f,#ff6b81);--mute:light-dark(#41666a,#9cc3c3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Readex Pro',Tahoma,sans-serif;overflow-x:clip}
+h1{font-size:26px;line-height:1.2;margin:0}h2{font-size:21px;line-height:1.3;margin:0 0 12px}p{margin:0 0 12px}
+button,select,input[type=number],input[type=search],input[type=text],textarea{font:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;padding:6px 14px}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button.go{background:var(--hot);border-color:var(--hot);color:light-dark(#fff,#22050a);width:100%;min-height:54px;font-size:18px}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot);margin:0}
+.note{font-size:14px;color:var(--mute)}.warn{color:var(--hot);font-weight:600;font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{display:grid}
+.stage{background:var(--tile);color:#fff;padding:12px 16px 10px;position:sticky;top:0;z-index:5}
+.stage h1{margin-bottom:8px;font-size:20px}
+#view{display:block;margin:auto;max-width:100%;max-height:min(29vh,480px);border-radius:12px;background:#000;touch-action:none;cursor:grab}#view:active{cursor:grabbing}.pos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:420px;margin:8px auto}.pos button{padding:4px 2px}.stage .pos button{background:transparent;border-color:#ffffff80;color:#fff;min-height:44px}.pos [data-s]{font-size:22px}#tg{grid-template-columns:repeat(3,1fr);max-width:420px;margin:8px auto 0;background:#ffffff1f;color:#fff}#tg label{min-height:36px;font-size:15px}#tg label:has(:checked){background:#fff;color:#0b4a50}.hint:empty{display:none}.hint{margin:6px 0 0;text-align:center;font-size:14px}
+.bar{display:flex;gap:12px;align-items:center;margin-top:8px}.bar button{background:#fff;border:0;color:#0b4a50;width:88px;padding:6px;flex:none}.bar output{font-size:14px;flex:none;font-variant-numeric:tabular-nums;direction:ltr}.bar input{accent-color:#fff}
+.panel{padding:22px 16px 60px;max-width:680px;width:100%;margin:auto}section{margin-bottom:34px}
+html{scroll-padding-top:54vh}@media(min-width:860px){html{scroll-padding-top:0}main{grid-template-columns:minmax(340px,42%) minmax(0,1fr);min-height:100vh}.stage{height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px}.stage h1{font-size:32px;text-align:center;margin-bottom:16px}#view{margin:0 auto;max-height:min(70vh,820px)}.panel{padding-top:40px}}
+</style>
+<main><div class="stage"><h1>مونتاج آيات</h1><canvas id="view" width="540" height="960" role="img" aria-label="معاينة الفيديو"></canvas>
+<div class="seg" id="tg" role="radiogroup" aria-label="ما الذي تحرّكه"><label><input type="radio" name="tg" id="tg-ay" value="ay" checked>الآية</label><label><input type="radio" name="tg" id="tg-su" value="su">السورة</label><label><input type="radio" name="tg" id="tg-qa" value="qa">القارئ</label></div>
+<div class="pos" id="vp" role="group" aria-label="حجم الكتابة ومكانها"><button data-s="-1" aria-label="صغّر الكتابة">−</button><button data-s="1" aria-label="كبّر الكتابة">+</button><button data-a="1">يمين</button><button data-a="0">وسط</button><button data-a="-1">يسار</button></div>
+<p class="hint" id="hint" role="status"></p>
+<div class="bar"><button id="play" disabled>تشغيل</button><input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="موضع التشغيل" disabled><output id="clock">0:00</output></div></div>
+<div class="panel">
+<style>
+.files{display:grid;grid-template-columns:1fr 1fr;gap:12px}.files label{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:112px;padding:14px;border-radius:14px;background:var(--soft);border:2px dashed var(--line);cursor:pointer;font-weight:600}.files label.on{border-style:solid;border-color:var(--hot)}.files small{font-weight:400;font-size:14px;color:var(--mute);overflow-wrap:anywhere}.files input{position:absolute;opacity:0;width:1px;height:1px}.files label:focus-within{outline:3px solid var(--hot)}
+</style>
+<section><h2>اختر المقطعين</h2><div class="files">
+<label id="lbg">المشهد<small id="nbg">صورة أو فيديو، بدون صوته</small><input id="fbg" type="file" accept="image/*,video/*"></label>
+<label id="lov">التلاوة<small id="nov">فيديو الشاشة السوداء، بصوته</small><input id="fov" type="file" accept="video/*,audio/*"></label></div>
+<h3 style="margin:20px 0 8px">مقاس الفيديو</h3><div class="seg" role="radiogroup" aria-label="مقاس الفيديو" style="margin:0"><label><input type="radio" name="shape" id="sscene" checked>حجم المشهد</label><label><input type="radio" name="shape" id="stok">تيك توك وريلز</label></div><p id="dims" class="note" style="margin:8px 0 0">اختر المشهد ليظهر حجم الفيديو.</p>
+<p id="ferr" class="warn" role="alert" hidden></p></section>
+<style>
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:16px}.seg label{display:grid;place-items:center;text-align:center;min-height:48px;border-radius:9px;cursor:pointer;font-weight:600}.seg input{position:absolute;opacity:0}.seg label:has(:checked){background:var(--tile);color:#fff}.seg label:focus-within{outline:3px solid var(--hot)}
+.row{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:center}.row+.row{margin-top:4px}.row select{width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.two label{display:grid;gap:4px;font-size:14px}.act{display:grid;gap:10px;margin:14px 0}
+#hits button{display:block;width:100%;text-align:start;margin-top:6px;font:22px/1.8 Hafs;height:auto}#hits small{font:14px 'Readex Pro',sans-serif;color:var(--mute)}
+#segs{list-style:none;margin:14px 0 0;padding:0}#segs li{border-top:1.5px solid var(--line);padding:12px 0}#segs li.cur{border-color:var(--hot)}
+.head{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:start;border:0;padding:0;background:none;font-weight:400}.head canvas{width:104px;max-height:70px;object-fit:contain;background:#000;border-radius:6px}.head b{display:block;font:400 23px/1.9 Hafs}.head span{font-size:13px;color:var(--mute)}
+.ed{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.step{display:flex;align-items:center;justify-content:space-between;background:var(--soft);border-radius:10px;font-size:14px}.step button{width:44px;padding:0;font-size:20px}
+</style>
+<section><h2>الكتابة</h2>
+<div class="seg" role="radiogroup" aria-label="طريقة الكتابة"><label><input type="radio" name="mode" id="mkey" value="key" checked>إزالة السواد</label><label><input type="radio" name="mode" id="mtxt" value="text">أعد كتابة الآيات</label></div>
+<div id="pkey"><p class="note">تبقى كتابة المقطع الأصلي كما هي، بنفس الخط ونفس التوقيت.</p>
+<div class="row"><label for="thr">قوة إزالة السواد</label><input id="thr" type="range" min="0" max="0.6" step="0.01" value="0.12"></div>
+<div class="row"><label for="col">لون الكتابة</label><select id="col"><option value="">اللون الأصلي</option><option value="#ffffff">أبيض</option><option value="#ffe08a">ذهبي</option></select></div></div>
+<div id="ptxt" hidden><p class="note">تُؤخذ الآيات بتشكيلها الكامل من نص مصحف برواية حفص، ثم يُقارَن كل سطر بصورته في المقطع. وما لم يتأكد تطابقه تبقى كتابته الأصلية. إذا كانت التلاوة برواية ورش فاستعمل «إزالة السواد».</p>
+<div class="act"><button id="ai" class="go">تعرّف على الآيات تلقائياً</button><p id="st" class="note" role="status" hidden></p></div>
+<label for="find">ابحث بكلمات من الآية</label><input id="find" type="search" style="width:100%" placeholder="مثال: الله لا إله إلا هو" autocomplete="off"><div id="hits"></div>
+<div class="two" style="grid-template-columns:2fr 1fr 1fr"><label>السورة<select id="sura"></select></label><label>من آية<input id="from" type="number" inputmode="numeric" min="1" value="1"></label><label>إلى آية<input id="to" type="number" inputmode="numeric" min="1" value="1"></label></div>
+<button id="dist" style="width:100%">طابق هذه الآيات مع المقطع</button>
+<p id="chk" style="margin:12px 0 0" role="status"></p><ol id="segs"></ol></div></section>
+<style>.fld{display:grid;gap:4px;margin:10px 0}.sw{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}.sw input{width:24px;height:24px;accent-color:var(--hot);flex:none;margin:0}</style>
+<section><h2>السورة والقارئ</h2><p class="note">لتحريك أي كتابة اسحبها بإصبعك فوق المعاينة، وبإصبعين تكبّرها.</p><p id="hst" class="note" role="status" hidden></p><button id="hai" style="width:100%">تعرّف على السورة والآية من المقطع</button>
+<div class="two" style="grid-template-columns:2fr 1fr 1fr"><label>السورة<select id="hs"><option value="">اختر السورة</option></select></label><label>من آية<input id="hf" type="number" inputmode="numeric" min="1" value="1"></label><label>إلى آية<input id="ht" type="number" inputmode="numeric" min="1" value="1"></label></div>
+<label class="fld" for="qari">اسم القارئ<input id="qari" type="text" placeholder="اكتب اسم القارئ" maxlength="60" autocomplete="off"></label>
+<label class="sw"><input type="checkbox" id="lsu" checked>إظهار اسم السورة تحت الآية</label>
+<label class="sw"><input type="checkbox" id="lqa" checked>إظهار اسم القارئ تحت اسم السورة</label></section>
+<section><h2>المظهر</h2>
+<div id="tl"><div class="row"><label for="font">الخط</label><select id="font"><option value="Hafs">مصحف المدينة</option><option value="AmiriQ">أميري قرآن</option><option value="AmiriB">أميري عريض</option></select></div>
+<div class="row"><label for="tcol">لون الكتابة</label><select id="tcol"><option value="#ffffff">أبيض</option><option value="#ffe08a">ذهبي</option><option value="#000000">أسود</option></select></div>
+<div class="row"><label for="nums">رقم الآية</label><select id="nums"><option value="1">يظهر</option><option value="">مخفي</option></select></div></div>
+<div class="row"><label for="size">حجم الكتابة</label><input id="size" type="range" min="0.5" max="1.8" step="0.01" value="1"></div>
+<div class="row"><label for="y">أعلى / أسفل</label><input id="y" type="range" min="-0.5" max="0.5" step="0.005" value="0"></div>
+<div class="row"><label for="x">يمين / يسار</label><input id="x" type="range" min="-0.5" max="0.5" step="0.005" value="0" dir="ltr"></div>
+<button id="mid" style="width:100%;margin:8px 0">أعد الكل إلى الوسط</button>
+<div class="row"><label for="sh">الظل</label><input id="sh" type="range" min="0" max="1" step="0.05" value="0.6"></div>
+<div class="row"><label for="dim">تعتيم المشهد</label><input id="dim" type="range" min="0" max="0.8" step="0.02" value="0.2"></div>
+<div class="row" id="rzoom"><label for="zoom">حركة الصورة</label><select id="zoom"><option value="1">تقريب بطيء</option><option value="">ثابتة</option></select></div></section>
+<section><h2>القص</h2>
+<div class="row"><label for="tin">البداية</label><input id="tin" type="range" min="0" max="1" step="0.05" value="0" disabled></div>
+<div class="row"><label for="tout">النهاية</label><input id="tout" type="range" min="0" max="1" step="0.05" value="1" disabled></div>
+<div class="row"><label for="ct">إخفاء من الأعلى</label><input id="ct" type="range" min="0" max="0.45" step="0.01" value="0"></div>
+<div class="row"><label for="cb">إخفاء من الأسفل</label><input id="cb" type="range" min="0" max="0.45" step="0.01" value="0"></div>
+<p class="note">الإخفاء يخص مقطع التلاوة، لإزالة أي كتابة زائدة في أعلاه أو أسفله.</p></section>
+<style>#prog{height:14px;border-radius:7px;background:var(--soft);overflow:hidden;margin:12px 0 6px}#prog i{display:block;height:100%;width:0;background:var(--hot)}#out video{width:100%;max-height:60vh;background:#000;border-radius:12px;margin-bottom:12px}</style>
+<section id="final"><h2>الفيديو النهائي</h2><div class="row"><label for="q">الجودة</label><select id="q"><option value="full">كاملة</option><option value="small">أصغر وأسرع، بنفس الشكل</option></select></div>
+<div style="margin-top:14px"><button id="exp" class="go" disabled>اصنع الفيديو</button></div>
+<div id="work" hidden><div id="prog"><i></i></div><p id="pt" class="note" role="status"></p><button id="stop">إلغاء</button></div>
+<p id="eerr" class="warn" role="alert" style="margin-top:12px" hidden></p>
+<div id="out" style="margin-top:16px" hidden><video id="res" controls playsinline></video><button id="save" class="go">حمّل الفيديو</button><p id="sst" class="note" role="status" style="margin-top:8px"></p><p class="note">الملف بلا ميتاداتا: لا تاريخ ولا اسم برنامج ولا بيانات من المقاطع الأصلية.</p><p style="text-align:center;font-weight:600;margin:14px 0 0">إن نفعك التطبيق، فادعُ لصاحبه ولوالديه.</p></div></section>
+<style>#tags{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#tags button{padding:6px 12px;font-weight:400}#tags [aria-pressed=true]{background:var(--tile);border-color:var(--tile);color:#fff;font-weight:600}
+#cap{width:100%;min-height:150px;resize:vertical;display:block;margin-bottom:10px;line-height:1.8}.add{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:8px;margin-bottom:14px}h3{font-size:18px;margin:28px 0 10px}
+#cover{display:block;width:min(100%,300px);margin:0 auto 14px;border-radius:12px;background:var(--soft);touch-action:none;cursor:grab}</style>
+<section><h2>النشر في تيك توك</h2>
+<h3>الوصف والهاشتاغات</h3><p id="hn" class="note"></p><div id="tags"></div>
+<div class="add"><input id="own" type="text" aria-label="هاشتاغ من عندك" placeholder="هاشتاغ من عندك" maxlength="40"><button id="addt">أضف</button></div>
+<textarea id="cap" aria-label="الوصف"></textarea><button id="copy" class="go" disabled>انسخ الوصف والهاشتاغات</button>
+<h3>الغلاف</h3><canvas id="cover" width="1080" height="1920" role="img" aria-label="غلاف الفيديو"></canvas>
+<div class="pos" id="cp" role="group" aria-label="حجم كتابة الغلاف ومكانها"><button data-s="-1" aria-label="صغّر الكتابة">−</button><button data-s="1" aria-label="كبّر الكتابة">+</button><button data-a="1">يمين</button><button data-a="0">وسط</button><button data-a="-1">يسار</button></div>
+<div class="row"><label for="cay">الآية المكتوبة</label><select id="cay"></select></div>
+<div class="row" id="rct"><label for="cvt">لقطة الخلفية</label><input id="cvt" type="range" min="0" max="1" step="0.05" value="0"></div>
+<div class="row"><label for="cdim">تعتيم الغلاف</label><input id="cdim" type="range" min="0" max="0.85" step="0.05" value="0.45"></div>
+<button id="csave" class="go" style="margin-top:12px" disabled>حمّل الغلاف</button><p id="cst" class="note" role="status" style="margin-top:8px"></p></section>
+<style>#dua{background:var(--tile);color:#fff;border-radius:16px;padding:28px 22px;text-align:center;margin-bottom:24px}#dua h2{margin:0 0 10px}#dua p{margin:0}#dua .d{font:25px/1.9 AmiriB,serif;margin-top:14px}</style>
+<aside id="dua"><h2>صدقة جارية</h2><p>هذا التطبيق صدقة جارية. إن نفعك، فلا تنسَ صاحبه ووالديه من دعائك.</p><p class="d">اللهم اغفر لصاحب هذا العمل ولوالديه وارحمهم، واجعله في ميزان حسناتهم.</p></aside>
+<p class="note">المقاطع تُعالَج داخل جهازك. نص القرآن: موسوعة القرآن الكريم عبر quran-json ‏(CC BY-SA 4.0). خط حفص: مجمع الملك فهد.</p>
+</div></main>
+<div style="position:fixed;width:2px;height:2px;overflow:hidden;opacity:.01;bottom:0;left:0;pointer-events:none" aria-hidden="true"><video id="vov" playsinline preload="auto"></video><video id="vbg" playsinline muted loop preload="auto"></video></div>
+<style>#hello{border:0;border-radius:20px;background:var(--tile);color:#fff;padding:0;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);text-align:center;overflow:hidden}#hello[open]{display:flex;flex-direction:column}#hello::backdrop{background:rgba(3,20,22,.78)}#hello .in{overflow:auto;padding:24px 20px 6px}#hello h2{font:28px/1.5 AmiriB,serif;margin:0 0 4px}#hello p{margin:0 0 14px}#hello .d{font:21px/1.85 AmiriB,serif}#hello .go2{background:#ffffff1f;border-radius:14px;padding:14px 16px}#hello .go2 b{display:block;font:22px/1.8 AmiriB,serif}#hello small{font-size:14px}#hello button{margin:12px 20px 20px;min-height:52px;flex:none;background:#fff;color:#0b4a50;border:0;font-size:19px}#hello button:focus-visible{outline-color:#fff}</style>
+<dialog id="hello" aria-labelledby="hi"><div class="in" tabindex="-1"><h2 id="hi">السلام عليكم ورحمة الله وبركاته</h2><p>هذا التطبيق صدقة جارية. ادعُ معنا قبل أن تبدأ:</p>
+<p class="d">اللهم اغفر لصاحب هذا التطبيق ولوالديه، وارحمهما كما ربّياه صغيراً، وبارك له في عمره وعمله، واجعل هذا العمل صدقة جارية له ولهم.</p>
+<p class="d">اللهم اغفر لي ولوالديّ وارحمهما كما ربّياني صغيراً، واشرح صدري، ويسّر أمري، وارزقني من حيث لا أحتسب.</p>
+<p class="d">اللهم اجعل القرآن ربيع قلوبنا، ونور صدورنا، وجلاء أحزاننا، وشفيعاً لنا يوم القيامة، واجمعنا مع والدينا في الفردوس الأعلى بلا حساب ولا عذاب.</p>
+<div class="go2"><b>واصل نشر القرآن ولا تتوقف</b><p style="margin:4px 0 8px">ربّ آية تنشرها يسمعها مهموم فيطمئن، أو غافل فيرجع إلى الله، ويُكتب لك أجرها وأنت لا تدري. أخلص نيتك، ولا تنظر إلى عدد المشاهدات.</p><p style="margin:0">قال رسول الله ﷺ: «من دلّ على خير فله مثل أجر فاعله» <small>رواه مسلم</small></p></div></div>
+<button id="amin" autofocus>آمين</button></dialog>
+<script>{const d=document.getElementById('hello');document.getElementById('amin').onclick=()=>d.close();try{d.showModal()}catch{}}</script>
+<script src="mediabunny.js"></script><script src="app.js"></script></body></html>

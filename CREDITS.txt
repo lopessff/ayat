@@ -1,0 +1,5 @@
+نص القرآن: موسوعة القرآن الكريم (quranenc.com) عبر quran-json 3.1.2، رخصة CC BY-SA 4.0. أُصلح ترميز كلمة واحدة في البقرة 72.
+خط KFGQPC Uthmanic Script HAFS: مجمع الملك فهد لطباعة المصحف الشريف، بلا تعديل.
+Amiri, Amiri Quran, Readex Pro: SIL Open Font License 1.1
+Mediabunny 1.66.8 (mediabunny.dev): Mozilla Public License 2.0
+Tesseract.js 7.0.0, Tesseract core and Arabic data: Apache License 2.0 (worker.js: one-line fix for loading embedded language data)
